@@ -1,6 +1,6 @@
-#include "assert.hpp"
-#include "log.hpp"
-#include "result.hpp"
+#include "utils/assert.hpp"
+#include "utils/log.hpp"
+#include "utils/result.hpp"
 #include <cmath>
 #include <cstdlib>
 

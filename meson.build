@@ -14,7 +14,7 @@ incdir = [
 ]
 
 srcs = [
-    'src/log.cpp',
+    'src/utils/log.cpp',
 ]
 
 cpp_args = []
