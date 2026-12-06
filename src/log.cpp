@@ -3,9 +3,7 @@
 #include <memory>
 #include <ostream>
 
-#ifndef __cpp_lib_print
-#error "the cpp lib print feature must be enable"
-#endif
+
 
 namespace mjt::Logger {
 

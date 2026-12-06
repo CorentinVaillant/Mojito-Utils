@@ -1,14 +1,12 @@
 #pragma once
 
 #include <cstdio>
+#include <format>
 #include <iostream>
 #include <memory>
 #include <ostream>
 #include <utility>
 
-#ifndef __cpp_lib_print
-#error "the cpp lib print feature must be enable"
-#endif
 namespace mjt {
 
 ///@enum LogLevel
@@ -53,8 +51,8 @@ auto log(LogLevel level, std::format_string<Args...> fmt, Args&&... args)
     return;
 
   auto& file = get_output_file(level);
-  std::print(file, "{} ", get_premessage_str(level));
-  std::println(file, fmt, std::forward<Args>(args)...);
+  file << get_premessage_str(level)
+       << std::format(fmt, std::forward<Args>(args)...) << '\n';
   std::fflush(stdout);
   return;
 }
