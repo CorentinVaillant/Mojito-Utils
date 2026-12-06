@@ -1,0 +1,12 @@
+name: test-meson
+run-name: ${{ github.actor }} testing the build system.
+on: [push]
+jobs:
+  check-bats-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Meson Build
+        uses: BSFishy/meson-build@v1.0.3
+        with:
+          action: test
+          directory: builddir
