@@ -1,0 +1,39 @@
+BasedOnStyle: LLVM
+Language: Cpp
+
+# --------------------------------------------------------------------------
+# Pointer and Reference Alignment
+# --------------------------------------------------------------------------
+# Munseong: Force pointers (*) and references (&) to bind to the Type.
+# Ex: int* x; (Left) instead of int *x; (Right)
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+# --------------------------------------------------------------------------
+# Include Sorting
+# --------------------------------------------------------------------------
+IncludeBlocks: Preserve
+
+# --------------------------------------------------------------------------
+# Short Blocks and Loops
+# --------------------------------------------------------------------------
+# 1. Block: while (true) {}
+# Always merge short blocks (with braces) into a single line
+AllowShortBlocksOnASingleLine: Always
+
+# 2. Loop: while (condition);
+# Munseong: Prevent line break for empty/short loops
+# before:
+#   while (condition)
+#     ;
+# after:
+#   while (condition);
+AllowShortLoopsOnASingleLine: true
+
+# Allow short enums on a single line
+AllowShortEnumsOnASingleLine: true
+
+# --------------------------------------------------------------------------
+# Casting
+# --------------------------------------------------------------------------
+SpaceAfterCStyleCast: true
