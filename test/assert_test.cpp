@@ -1,8 +1,9 @@
-#include "utils/assert.hpp"
-#include "utils/log.hpp"
 #include <algorithm>
 #include <cctype>
 #include <string>
+
+#include "mjt_utils/assert.hpp"
+#include "mjt_utils/log.hpp"
 
 auto main(int argc, char* argv[]) -> int {
 

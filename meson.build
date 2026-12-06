@@ -7,6 +7,7 @@ project(
         'b_ndebug=if-release',
     ],
     version: '0.1',
+    meson_version: '>=1.1'
 )
 
 incdir = [
@@ -14,7 +15,7 @@ incdir = [
 ]
 
 srcs = [
-    'src/utils/log.cpp',
+    'src/mjt_utils/log.cpp',
 ]
 
 cpp_args = []
@@ -47,7 +48,7 @@ mjt_dep = declare_dependency(
     include_directories: incdir,
 )
 
-meson.override_dependency('utils', mjt_dep)
+meson.override_dependency('mjt_utils', mjt_dep)
 
 tests = {
     'assert_true': ['assert_true_test', 'test/assert_test.cpp', [], false],
