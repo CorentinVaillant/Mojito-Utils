@@ -47,6 +47,8 @@ mjt_dep = declare_dependency(
     include_directories: incdir,
 )
 
+meson.override_dependency('utils', mjt_dep)
+
 tests = {
     'assert_true': ['assert_true_test', 'test/assert_test.cpp', [], false],
     'assert_false': ['assert_false_test', 'test/assert_test.cpp', ['false'], true],
