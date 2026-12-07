@@ -35,7 +35,7 @@ if get_option('profiler')
     link_args += ['-pg', '-no-pie']
 endif
 
-mjt_lib = library(
+mjt_lib = both_libraries(
     'mjt_utils',
     srcs,
     include_directories: incdir,
