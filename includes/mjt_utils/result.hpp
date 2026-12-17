@@ -24,10 +24,7 @@ public:
 template <typename E>
 concept ErrorConcept = requires() { requires std::derived_from<E, IError>; };
 
-template <ErrorConcept... Args>
-class VariantError : public IError
-
-{
+template <ErrorConcept... Args> class VariantError : public IError {
 
 private:
   using Inner = std::variant<Args...>;
@@ -35,7 +32,10 @@ private:
 
   //== Constructors ==//
 public:
-  template <typename T> VariantError(T&& rval) : err{std::forward<T>(rval)} {}
+  template <typename T>
+    requires(!std::same_as<std::remove_cvref_t<T>, VariantError>) &&
+            std::constructible_from<std::variant<Args...>, T&&>
+  VariantError(T&& rval) : err{std::forward<T>(rval)} {}
 
   //== Methods ==//
 public:
@@ -194,6 +194,14 @@ public:
   }
 
   template <typename F>
+  auto map_move(F&& f) && -> Result<std::invoke_result_t<F, T>, E> {
+    using U = std::invoke_result_t<F, T>;
+    if (has_value)
+      return Result<U, E>::ok(f(std::forward<T>(val)));
+    return Result<U, E>::err(E(std::forward<E>(unex)));
+  }
+
+  template <typename F>
   auto map_err(F&& f) const& -> Result<T, std::invoke_result_t<F, const E&>> {
     using E2 = std::invoke_result_t<F, const E&>;
     if (!has_value)
@@ -246,7 +254,9 @@ private:
     };
   }
 
-  void assert_ok() const {
+  void assert_ok() const
+    requires(!std::is_base_of_v<IError, E>)
+  {
     if (!has_value) {
       Logger::log_critical("Unwrap on Error !");
       throw std::runtime_error("unwrap() on Err");
