@@ -1,51 +1,62 @@
 #include "mjt_utils/log.hpp"
 
-#include <memory>
 #include <ostream>
+
+//==== Log Output ====//
+
+auto mjt::LogOuput::CombinedOstreams::operator<<(std::string_view str)
+    -> CombinedOstreams& {
+
+  for (auto& stream : outputs) *stream << str;
+
+  return *this;
+}
+
+auto mjt::LogOuput::CombinedOstreams::flush() -> void {
+  for (auto* s : outputs) s->flush();
+}
+
+auto mjt::LogOuput::get_level_outputs(LogLevel log_lvl) -> CombinedOstreams& {
+  return combined_outputs[log_lvl];
+}
+
+auto mjt::LogOuput::operator<<(LogLevel log_lvl) -> CombinedOstreams& {
+  return get_level_outputs(log_lvl) << log_lvl.prefix;
+}
+
+mjt::LogOuput::LogOuput(std::vector<LogLevel>&& levels, size_t min_level,
+                        std::ostream& out)
+    : min_level(min_level) {
+  for (const auto& lvl : levels) combined_outputs[lvl].outputs.push_back(&out);
+}
+
+//==== Logger ====//
 
 namespace mjt::Logger {
 
 // -- Attributs -- //
-static std::unique_ptr<std::ostream> out_stream = nullptr;
-static LogLevel verbose_level =
+constexpr size_t DEFAULT_VERBOSE =
 #ifndef NDEBUG
-    LogLevel::DEBUG;
+    DEBUG.value;
 #else
-    LogLevel::INFO;
+    INFO.value;
 #endif
+
 // -- Methods -- //
 
-auto set_out_stream(std::unique_ptr<std::ostream>&& stream) -> void {
-  out_stream = std::move(stream);
+auto set_output(LogOuput&& out) -> void { get_output() = std::move(out); }
+auto get_output() -> LogOuput& {
+  static LogOuput log_out =
+      LogOuput({TRACE, DEBUG, INFO, WARNING, ERROR, CRITICAL}, DEFAULT_VERBOSE);
+  return log_out;
 }
-
-auto set_log_level(LogLevel lvl) -> void { verbose_level = lvl; }
-
-auto get_output_file(LogLevel) -> std::ostream& {
-  if (!out_stream)
-    return std::cout;
-  else
-    return *out_stream;
+auto add_log_lvl(LogLevel lvl, std::span<std::ostream*> outs) -> void {
+  get_output().combined_outputs[lvl] = LogOuput::CombinedOstreams{
+      std::vector<std::ostream*>{outs.begin(), outs.end()}};
 }
-auto get_premessage_str(LogLevel log_lvl) -> const char* {
-  switch (log_lvl) {
-  case LogLevel::TRACE:
-    return "[\e[0;33mTRACE\e[0m]";
-  case LogLevel::DEBUG:
-    return "[\e[0;34mDEBUG\e[0m]";
-  case LogLevel::INFO:
-    return "[\e[0;96mINFO\e[0m ]";
-  case LogLevel::WARNING:
-    return "[\e[1;33mWARN\e[0m ]";
-  case LogLevel::ERROR:
-    return "[\e[1;31mERROR\e[0m]";
-  case LogLevel::CRITICAL:
-    return "[\e[1;91mCRIT\e[0m ]";
-  default:
-    return "[\e[47m    \e0m]";
-  }
+auto add_log_lvl(LogLevel lvl, std::ostream& out) -> void {
+  get_output().combined_outputs[lvl] =
+      LogOuput::CombinedOstreams{std::vector<std::ostream*>{&out}};
 }
-
-auto is_logged(LogLevel log_lvl) -> bool { return log_lvl >= verbose_level; }
 
 } // namespace mjt::Logger

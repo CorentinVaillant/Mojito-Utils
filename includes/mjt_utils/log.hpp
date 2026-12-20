@@ -1,44 +1,133 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdio>
 #include <format>
+#include <functional>
 #include <iostream>
-#include <memory>
 #include <ostream>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace mjt {
 
-///@enum LogLevel
-///@brief Represent the level of loging.
-enum class LogLevel {
-  TRACE = 0,
-  DEBUG = 1,
-  INFO = 2,
-  WARNING = 3,
-  ERROR = 4,
-  CRITICAL = 5,
+///@struct LogLevel
+///@brief Represent the level of loging and a prefix to it.
+struct LogLevel {
+  size_t value;
+  const char* prefix;
+
+  constexpr auto operator==(const LogLevel& o) const noexcept -> bool {
+    return value == o.value;
+  }
+  struct Hash {
+    auto operator()(const LogLevel& l) const noexcept -> size_t {
+      return std::hash<size_t>{}(l.value);
+    }
+  };
+};
+
+//-- Structures --//
+class LogOuput {
+
+  //== Types ==//
+public:
+  struct CombinedOstreams {
+    std::vector<std::ostream*> outputs;
+    auto operator<<(std::string_view str) -> CombinedOstreams&;
+    auto flush() -> void;
+  };
+
+  //== Attributs ==//
+public:
+  std::unordered_map<LogLevel, CombinedOstreams, LogLevel::Hash>
+      combined_outputs;
+  size_t min_level;
+
+  //== Constructors ==//
+public:
+  LogOuput(std::vector<LogLevel>&& levels, size_t min_level,
+           std::ostream& out = std::clog);
+
+  //== Method ==//
+public:
+  auto get_level_outputs(LogLevel log_lvl) -> CombinedOstreams&;
+  auto operator<<(LogLevel log_lvl) -> CombinedOstreams&;
 };
 
 ///@brief A name space use to log
 ///@note Use this namespace as a singleton class.
 namespace Logger {
-///@fn set_out_stream
+
+#ifndef TRACE_LOG_LEVEL
+#define TRACE_LOG_LEVEL 0
+#endif
+#ifndef TRACE_LOG_PREFIX
+#define TRACE_LOG_PREFIX "[\e[0;33mTRACE\e[0m]"
+#endif
+static constexpr LogLevel TRACE{TRACE_LOG_LEVEL, TRACE_LOG_PREFIX};
+
+#ifndef DEBUG_LOG_LEVEL
+#define DEBUG_LOG_LEVEL 100
+#endif
+#ifndef DEBUG_LOG_PREFIX
+#define DEBUG_LOG_PREFIX "[\e[0;34mDEBUG\e[0m]"
+#endif
+static constexpr LogLevel DEBUG{DEBUG_LOG_LEVEL, DEBUG_LOG_PREFIX};
+
+#ifndef INFO_LOG_LEVEL
+#define INFO_LOG_LEVEL 200
+#endif
+#ifndef INFO_LOG_PREFIX
+#define INFO_LOG_PREFIX "[\e[0;96mINFO\e[0m ]"
+#endif
+static constexpr LogLevel INFO{INFO_LOG_LEVEL, INFO_LOG_PREFIX};
+
+#ifndef WARNING_LOG_LEVEL
+#define WARNING_LOG_LEVEL 300
+#endif
+#ifndef WARNING_LOG_PREFIX
+#define WARNING_LOG_PREFIX "[\e[1;33mWARN\e[0m ]"
+#endif
+static constexpr LogLevel WARNING{WARNING_LOG_LEVEL, WARNING_LOG_PREFIX};
+
+#ifndef ERROR_LOG_LEVEL
+#define ERROR_LOG_LEVEL 400
+#endif
+#ifndef ERROR_LOG_PREFIX
+#define ERROR_LOG_PREFIX "[\e[1;31mERROR\e[0m]"
+#endif
+static constexpr LogLevel ERROR{ERROR_LOG_LEVEL, ERROR_LOG_PREFIX};
+
+#ifndef CRITICAL_LOG_LEVEL
+#define CRITICAL_LOG_LEVEL 500
+#endif
+#ifndef CRITICAL_LOG_PREFIX
+#define CRITICAL_LOG_PREFIX "[\e[1;91mCRIT\e[0m ]"
+#endif
+static constexpr LogLevel CRITICAL{CRITICAL_LOG_LEVEL, CRITICAL_LOG_PREFIX};
+
+static constexpr std::array<LogLevel, 6> default_logs{
+    TRACE, DEBUG, INFO, WARNING, ERROR, CRITICAL,
+};
+
+///@fn set_out_output
 ///@brief Use this method to set the output of the global logger.
-auto set_out_stream(std::unique_ptr<std::ostream>&& stream) -> void;
-///@fn set_log_level
-///@brief Use this method to set the log level of the logger.
-auto set_log_level(LogLevel lvl) -> void;
-///@fn get_output_file
-///@brief Method used internally to get the out stream to log into.
-auto get_output_file(LogLevel) -> std::ostream&;
-///@fn get_premessage_str
-///@brief Method internally to get the decorators for the logged message.
-auto get_premessage_str(LogLevel log_lvl) -> const char*;
-///@fn is_logged
-///@brief Method internally to get if a certain level of logging is printed or
-/// not.
-auto is_logged(LogLevel log_lvl) -> bool;
+auto set_output(LogOuput&& stream) -> void;
+///@fn get_output
+///@brief Method used internally to get the outputs to log into.
+auto get_output() -> LogOuput&;
+
+///@fn add_log_lvl
+///@brief Add a log level, with outputs outs
+auto add_log_lvl(LogLevel lvl, std::span<std::ostream*> outs) -> void;
+
+///@fn add_log_lvl
+///@brief Add a log level, with output out
+auto add_log_lvl(LogLevel lvl, std::ostream& out) -> void;
 
 ///@fn log
 ///@brief Use this method to log a formated string, following the std print
@@ -46,21 +135,17 @@ auto is_logged(LogLevel log_lvl) -> bool;
 template <typename... Args>
 auto log(LogLevel level, std::format_string<Args...> fmt, Args&&... args)
     -> void {
-
-  if (!is_logged(level))
+  auto& out = get_output();
+  if (level.value < out.min_level)
     return;
-
-  auto& file = get_output_file(level);
-  file << get_premessage_str(level)
-       << std::format(fmt, std::forward<Args>(args)...) << '\n';
-  std::fflush(stdout);
-  return;
+  out << level << std::format(fmt, std::forward<Args>(args)...) << "\n";
+  out.get_level_outputs(level).flush();
 }
 
 #define SPECIALIZED_LOG(log_name, log_lvl)                                     \
   template <typename... Args>                                                  \
   auto log_name(std::format_string<Args...> fmt, Args&&... args) {             \
-    log(LogLevel::log_lvl, fmt, std::forward<Args>(args)...);                  \
+    log(log_lvl, fmt, std::forward<Args>(args)...);                            \
   }
 
 ///@fn log_trace

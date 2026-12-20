@@ -54,6 +54,7 @@ tests = {
     'assert_true': ['assert_true_test', 'test/assert_test.cpp', [], false],
     'assert_false': ['assert_false_test', 'test/assert_test.cpp', ['false'], true],
     'result_ok': ['result_ok_test', 'test/result_test.cpp', ['5.f'], false],
+    'log': ['log_test', 'test/log_test.cpp', [], false],
 }
 
 foreach name, exe : tests
