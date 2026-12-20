@@ -59,4 +59,9 @@ auto add_log_lvl(LogLevel lvl, std::ostream& out) -> void {
       LogOuput::CombinedOstreams{std::vector<std::ostream*>{&out}};
 }
 
+auto set_log_level(size_t verbose) -> void{
+  get_output().min_level = verbose;
+}
+
+
 } // namespace mjt::Logger

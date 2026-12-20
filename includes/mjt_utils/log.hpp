@@ -129,6 +129,10 @@ auto add_log_lvl(LogLevel lvl, std::span<std::ostream*> outs) -> void;
 ///@brief Add a log level, with output out
 auto add_log_lvl(LogLevel lvl, std::ostream& out) -> void;
 
+///@fn set_log_level
+///@brief Set the verbose value
+auto set_log_level(size_t verbose) -> void;
+
 ///@fn log
 ///@brief Use this method to log a formated string, following the std print
 /// patern.
